@@ -1,0 +1,7 @@
+wrote /home/cris/proyectos/SO101-ARM-TP-GMM/docs/figures/sac_learning_curves.png
+condition  policy      
+noise8     sac_residual    0.81
+           tpgmm           0.81
+nominal    sac_residual    0.98
+           tpgmm           0.98
+Name: success, dtype: float64

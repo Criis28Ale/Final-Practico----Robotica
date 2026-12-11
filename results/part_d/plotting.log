@@ -1,0 +1,3 @@
+approach_grasp: K=8, rollouts ending < 4 mm: 100%
+transport_release: K=8, rollouts ending < 4 mm: 100%
+wrote /home/cris/proyectos/SO101-ARM-TP-GMM/docs/figures/lpvds_gaussians_rollouts.png

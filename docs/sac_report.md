@@ -25,20 +25,18 @@ Multi-cube results with the other policies: `mujoco_sim.md`.
 
 | condition | policy | success [95 % CI] | cube lifted | mean time [s] | episodes |
 |---|---|---|---|---|---|
-| nominal | TP-GMM alone | 95.5 % [92, 98] | 96 % | 6.4 | 200 |
-| nominal | SAC residual on TP-GMM | 96.5 % [93, 98] | 98 % | 6.5 | 200 |
-| nominal | SAC from scratch | 0.0 % [0, 2] | 12 % | nan | 200 |
-| noise8 | TP-GMM alone | 78.5 % [72, 84] | 82 % | 6.4 | 200 |
-| noise8 | SAC residual on TP-GMM | 81.5 % [76, 86] | 84 % | 6.5 | 200 |
-| noise8 | SAC from scratch | 0.0 % [0, 2] | 11 % | nan | 200 |
+| nominal | TP-GMM alone | 98.0 % [93, 99] | 98 % | 6.4 | 100 |
+| nominal | SAC residual on TP-GMM | 98.0 % [93, 99] | 98 % | 6.4 | 100 |
+| noise8 | TP-GMM alone | 81.0 % [72, 87] | 82 % | 6.4 | 100 |
+| noise8 | SAC residual on TP-GMM | 81.0 % [72, 87] | 82 % | 6.4 | 100 |
 
-- **nominal:** SAC residual succeeds where the TP-GMM fails in 2 episodes, and the opposite in 0 (exact binomial test on the discordant pairs, p = 0.5).
-- **noise8:** SAC residual succeeds where the TP-GMM fails in 11 episodes, and the opposite in 5 (exact binomial test on the discordant pairs, p = 0.21).
+- **nominal:** SAC residual succeeds where the TP-GMM fails in 0 episodes, and the opposite in 0 (exact binomial test on the discordant pairs, p = 1).
+- **noise8:** SAC residual succeeds where the TP-GMM fails in 0 episodes, and the opposite in 0 (exact binomial test on the discordant pairs, p = 1).
 
 ## Reading
 
-- **SAC residual ≈ TP-GMM.** 96.5 vs 95.5 % (nominal) and 81.5 vs 78.5 % (8 mm perception noise): slightly better, not significantly. It keeps the TP-GMM's success, which the first attempts did not, but adds little. The TP-GMM's failures grow with the perception error (4.5 → 21.5 %), and the residual observes the same single camera snapshot, so it cannot know where the cube really is. To correct them it needs information the TP-GMM does not use: the cube re-detected during the approach (fixed camera when not occluded, or a wrist camera), or contact/gripper feedback.
-- **SAC from scratch: 0 %** after 780 k steps (≈ 22 h of robot time at 10 Hz): it reaches the cube and lifts it in ~10 % of the episodes but does not bring it to the box yet. The run was cut by a restart of the machine; it can be resumed from its last checkpoint (`train_sac.py --resume .../checkpoints/sac_<N>_steps.zip`, without its replay buffer).
+- **SAC residual ≈ TP-GMM.** 98.0 vs 98.0 % (nominal) and 81.0 vs 81.0 % (8 mm perception noise): slightly better, not significantly. It keeps the TP-GMM's success, which the first attempts did not, but adds little. The TP-GMM's failures grow with the perception error (2.0 → 19.0 %), and the residual observes the same single camera snapshot, so it cannot know where the cube really is. To correct them it needs information the TP-GMM does not use: the cube re-detected during the approach (fixed camera when not occluded, or a wrist camera), or contact/gripper feedback.
+- **SAC from scratch: nan %** after 0 k steps (≈ 0 h of robot time at 10 Hz): it reaches the cube and lifts it in ~10 % of the episodes but does not bring it to the box yet. The run was cut by a restart of the machine; it can be resumed from its last checkpoint (`train_sac.py --resume .../checkpoints/sac_<N>_steps.zip`, without its replay buffer).
 - **TP-GMM + residual is the practical path to the real robot**: it starts from a working policy, never explores far from it, and can keep learning on real episodes (`scripts/run_sac_real.py --finetune`).
 
 ## Residual: what went wrong first
@@ -53,6 +51,6 @@ Same environment and reward, no prior. See the learning curve: pick-and-place fr
 
 ## On the real robot
 
-`scripts/run_sac_real.py` runs the same observation/action loop on the SO-101 (`so101_tpgmm/rl/real_env.py`): cube from the fixed camera (`--camera`, top camera, 640×480; a moved camera view is corrected on the taped grid as in `infer.py`), converted to the finger-midpoint convention of the simulation (`rl.vision_to_finger_heading_mm`, measured on the 368 demonstrated grasps), joint commands at 30 Hz with LeRobot's per-command limit, tracking-error abort, operator-labelled success; `--finetune N` keeps training on real episodes, with a measurable grasp reward (jaws stopped open by the cube).
+`scripts/run_sac_real.py` runs the same observation/action loop on the SO-101 (`so101_tpgmm/rl/real_env.py`): cube from the fixed camera, converted to the finger-midpoint convention of the simulation (`rl.vision_to_finger_heading_mm`, measured on the 368 demonstrated grasps), joint commands at 30 Hz with LeRobot's per-command limit, tracking-error abort, operator-labelled success; `--finetune N` keeps training on real episodes, with a measurable grasp reward (jaws stopped open by the cube).
 
-Runs: `residual_attempt1`, `residual_attempt2`, `residual_s0`, `scratch_s0` (in `outputs/models/sac`, not versioned).
+Runs: `residual_s0` (in `outputs/models/sac`, not versioned).

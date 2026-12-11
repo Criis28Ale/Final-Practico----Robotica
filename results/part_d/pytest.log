@@ -1,0 +1,11 @@
+.....................................................................sss [ 61%]
+sssss.........................................                           [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_rl.py:79: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:26: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:41: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:63: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:72: run scripts/fetch_so101_mujoco.sh
+SKIPPED [2] tests/test_sim.py:86: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:116: run scripts/fetch_so101_mujoco.sh
+110 passed, 8 skipped in 37.05s

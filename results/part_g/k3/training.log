@@ -1,0 +1,5 @@
+366 training cycles; cube frames from vision
+  approach_grasp: K=3 (BIC over [3], 0 s)
+  transport_release: K=3 (BIC over [3], 0 s)
+  cycle: K=3 (BIC over [3], 0 s)
+models and report written

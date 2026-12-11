@@ -1,0 +1,11 @@
+[residual_s0] 0 steps: eval return 32.5, success 93 %
+/home/cris/proyectos/SO101-ARM-TP-GMM/.venv/lib/python3.12/site-packages/stable_baselines3/common/callbacks.py:419: UserWarning: Training and eval env are not of the same type<stable_baselines3.common.vec_env.subproc_vec_env.SubprocVecEnv object at 0x7a2035b18ad0> != <stable_baselines3.common.vec_env.dummy_vec_env.DummyVecEnv object at 0x7a2035b19460>
+  warnings.warn("Training and eval env are not of the same type" f"{self.training_env} != {self.eval_env}")
+[residual_s0] 20000 steps: eval return 32.6, success 93 % (573 s)
+[residual_s0] 40000 steps: eval return 32.5, success 93 % (1072 s)
+[residual_s0] 60000 steps: eval return -1.5, success 33 % (1398 s)
+WARNING: Nan, Inf or huge value in QACC at DOF 8. The simulation is unstable. Time = 5.2785.
+
+[residual_s0] 80000 steps: eval return 31.2, success 93 % (1745 s)
+[residual_s0] 100000 steps: eval return 31.6, success 93 % (2081 s)
+[residual_s0] done in 2081 s -> /home/cris/proyectos/SO101-ARM-TP-GMM/outputs/models/sac/residual_s0

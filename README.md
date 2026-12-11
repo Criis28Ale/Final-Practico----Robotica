@@ -1,542 +1,241 @@
-# SO101-ARM-TP-GMM
+# Final Práctico - Robótica
+## SO-101: Learning from Demonstration y Reinforcement Learning
 
-Aprendizaje por demostración (*Learning from Demonstration*) con **Task-Parameterized Gaussian
-Mixture Models (TP-GMM)** para el brazo **SO-101** (LeRobot, 5 DOF + gripper).
+**Estudiante:** Cristopher Alejandro Azurdia de León  
+**Universidad:** Universidad Galileo
 
-Las demostraciones son las del dataset de teleoperación
-[`SebRivGar/dataset3`](https://huggingface.co/datasets/SebRivGar/dataset3) (formato LeRobot v3.0),
-grabado originalmente para entrenar ACT. La tarea es *pick-and-place*: tomar un cubo de color
-(amarillo, rojo, verde o azul) de la mesa y dejarlo en un recipiente fijo.
+## Descripción
 
-![Vistas de la cámara fija: inicio, agarre y soltado](docs/figures/camera_views.jpg)
+El laboratorio consiste en entrenar y evaluar diferentes
+políticas de control para el brazo robótico SO-101,
+con el objetivo de recoger cubos de colores y
+depositarlos dentro de un recipiente.
 
-*Cámara fija (`observation.images.top`): primer frame, instante de agarre e instante de soltado en
-cuatro episodios. El robot está arriba al centro y el recipiente arriba a la derecha. Los carriles de
-cinta azul miden 10 × 40 cm por dentro.*
+Se utilizaron técnicas de aprendizaje por demostración,
+modelos probabilísticos, sistemas dinámicos y aprendizaje
+por refuerzo mediante SAC residual.
 
----
+## Tecnologías utilizadas
 
-## Estado
+- Python
+- MuJoCo
+- NumPy
+- OpenCV
+- Stable-Baselines3
+- PyTorch
+- LeRobot
+- Pytest
+- WSL2 y Ubuntu
 
-| Fase | Contenido | Estado |
+## Dataset
+
+Se utilizó el dataset SebRivGar/dataset3 de Hugging Face.
+
+- 400 episodios.
+- 239,036 fotogramas.
+- Frecuencia de 30 FPS.
+- 366 demostraciones utilizadas para el TP-GMM.
+- Cubos rojos, verdes y amarillos utilizados en el entrenamiento.
+
+## Desarrollo del laboratorio
+
+| Parte | Actividad | Estado |
 |---|---|---|
-| 0 | Inspección del dataset → [`docs/dataset_report.md`](docs/dataset_report.md) | ✅ |
-| 0b | Calibración de la cámara con la cuadrícula de cinta → [`docs/camera_calibration.md`](docs/camera_calibration.md) | ✅ preliminar |
-| 1 | Cinemática: FK desde el URDF e IK numérica (posición + yaw, límites, pitch suave) → [`docs/kinematics_report.md`](docs/kinematics_report.md) | ✅ |
-| 2 | Segmentación en ciclos y primitivas (approach+grasp, transport+release) con filtros físicos → [`docs/segmentation_report.md`](docs/segmentation_report.md) | ✅ |
-| 3 | Visión con la cámara fija: detección HSV, yaw plegado, homografía con RANSAC, validación de escena → [`docs/vision_report.md`](docs/vision_report.md) | ✅ |
-| 4 | TP-GMM en numpy (EM + GMR, producto de Gaussianas, BIC): segmentado (principal) y monolítico; en paralelo, planificador por IK sobre las mismas primitivas → [`docs/tpgmm_report.md`](docs/tpgmm_report.md) | ✅ |
-| 5 | Evaluación leave-one-out (segmentado vs monolítico vs planificador IK vs LPV-DS), inferencia imagen → trayectoria articular, stub del robot → [`docs/evaluation_report.md`](docs/evaluation_report.md) | ✅ |
-| 6 | Alternativa estable: LPV-DS (campo de velocidades con estabilidad garantizada) y prueba de perturbaciones → [`docs/lpvds_report.md`](docs/lpvds_report.md), [`docs/perturbation_report.md`](docs/perturbation_report.md), [`docs/ds_field.md`](docs/ds_field.md) | ✅ experimental |
-| 7 | Simulación en MuJoCo con 3 cubos aleatorios y las políticas aprendidas → [`docs/mujoco_sim.md`](docs/mujoco_sim.md) | ✅ |
-| 8 | SAC desde cero y residual sobre el TP-GMM (simulación y robot real) → [`docs/sac_report.md`](docs/sac_report.md) | ✅ residual · desde cero: 0 % a 780 k pasos |
-| 9 | ACT (LeRobot) sobre dataset3: partición con 40 episodios reservados, entrenamiento en la Spark, evaluación offline → [`docs/act.md`](docs/act.md), [`docs/act_report.html`](docs/act_report.html) | ✅ offline (B recomendado) · ⏳ robot |
-| 10 | Verificación del agarre y replanificación (robot y MuJoCo) → [`docs/grasp_check.md`](docs/grasp_check.md) | ✅ simulación · ⏳ robot |
-| 11 | Identificación de la planta que comanda la política (comando del líder → posición medida) con los datos de teleoperación → [`docs/teleop_identification.md`](docs/teleop_identification.md) | ✅ SO-101 · ⏳ NERO |
-| 12 | Puente de teleoperación con el SO-101: Stretch 4 (PhyRC 2027), NERO en MuJoCo y NERO real por CAN → [`bridge/`](bridge/README.md) | ✅ · NERO real probado solo en simulación |
+| A | Instalación e inspección del dataset | Completado |
+| B | Segmentación y visión artificial | Completado |
+| C | Entrenamiento TP-GMM | Completado |
+| D | Entrenamiento LPV-DS | Completado |
+| E | Simulación MuJoCo | Completado |
+| F | Entrenamiento SAC residual | Completado |
+| G | Comparación K=3 y K=12 | Completado |
+
+## Segmentación
+
+Las demostraciones fueron divididas en dos primitivas:
+
+1. Approach + Grasp.
+2. Transport + Release.
+
+![Segmentación](results/part_b/segmentation_paths.png)
+
+## Visión artificial
+
+Se utilizaron técnicas de detección por color y
+transformaciones geométricas para estimar la posición
+de los cubos dentro del espacio de trabajo.
+
+![Detecciones](results/part_b/vision_detections.jpg)
+
+## TP-GMM
+
+Se entrenaron modelos segmentados y monolíticos.
+El criterio BIC seleccionó 12 componentes gaussianos
+dentro del rango evaluado.
+
+![BIC](results/part_c/tpgmm_bic.png)
+
+![Reproducciones](results/part_c/tpgmm_reproductions.png)
+
+## LPV-DS
+
+Se entrenó un sistema dinámico con ocho componentes
+gaussianos por primitiva.
+
+![Campo vectorial](results/part_d/lpvds_field.png)
+
+![Trayectorias](results/part_d/lpvds_gaussians_rollouts.png)
+
+## SAC residual
+
+Se entrenó SAC sobre la política TP-GMM durante
+100,000 pasos, utilizando dos entornos paralelos.
+
+| Parámetro | Valor |
+|---|---|
+| Timesteps | 100000 |
+| Learning rate | 0.0003 |
+| Gamma | 0.98 |
+| Actor delay | 50000 |
+| Actor learning rate scale | 0.1 |
+| Entropy coefficient | 0.002 |
+| Seed | 0 |
+
+El entrenamiento tomó aproximadamente 34 minutos
+y 41 segundos.
+
+![Curvas de aprendizaje](results/part_f/sac_learning_curves.png)
+
+La tasa de éxito comenzó en 93.3%, disminuyó a 33.3%
+en los 60,000 pasos y se recuperó hasta 93.3%
+al finalizar el entrenamiento.
+
+### Evaluación individual
+
+100 episodios por política y condición.
+
+| Condición | TP-GMM | SAC residual |
+|---|---|---|
+| Nominal | 98% | 98% |
+| Ruido de percepción de 8 mm | 81% | 81% |
+
+No se observó una mejora en la tasa de éxito mediante
+el entrenamiento residual bajo estas condiciones.
+
+## Resultados finales en MuJoCo
+
+Se evaluaron 10 episodios con tres cubos por episodio,
+utilizando física de contacto y un punto de liberación.
+
+| Modelo | Entregados | Dentro del recipiente |
+|---|---:|---:|
+| TP-GMM K=3 | 0% | 0% |
+| TP-GMM K=12 | 93% | 80% |
+| LPV-DS | 67% | 63% |
+| SAC residual | 93% | 73% |
+
+### Comparación K=3
+
+![K3](results/part_g/k3/sim_outcomes.png)
+
+### Comparación K=12
+
+![K12](results/part_g/k12/sim_outcomes.png)
+
+## Demostraciones
+
+### TP-GMM segmentado
+
+![TP-GMM](results/final/videos/sim_segmented_contact_seed0.gif)
+
+### LPV-DS
+
+![LPV-DS](results/final/videos/sim_lpv_ds_contact_seed0.gif)
+
+### SAC residual
+
+![SAC](results/final/videos/sim_sac_residual_contact_seed0.gif)
 
 ## Instalación
 
-```bash
-pip install -e ".[dev]"
-```
+Python 3.10 o superior.
 
-Python ≥ 3.10. Para decodificar los videos AV1 basta PyAV, cuyas *wheels* ya incluyen FFmpeg con
-**libdav1d**; no hace falta torchcodec. `lerobot` solo se necesita en la máquina conectada al robot
-(`pip install -e ".[robot]"`).
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -e ".[dev,sim,rl]"
 
-## Uso
+Descargar el dataset:
 
-Descargar el dataset (unos 1 GB: datos tabulares y solo la cámara fija) y generar el reporte:
+    python scripts/inspect_dataset.py --download
 
-```bash
-python scripts/inspect_dataset.py --download
-```
+Descargar el modelo de MuJoCo:
 
-Calibrar la cámara con la cuadrícula de cinta y registrarla con la base del robot:
+    bash scripts/fetch_so101_mujoco.sh
 
-```bash
-python scripts/calibrate_camera_grid.py
-```
+Configurar el renderizado:
 
-Correr los tests (los que usan el dataset real se saltan si no está descargado):
+    export MUJOCO_GL=egl
 
-```bash
-python -m pytest
-```
+## Pruebas automatizadas
 
-Pipeline completo, en orden (cada paso escribe lo que usa el siguiente):
+    python -m pytest
 
-```bash
-python scripts/segment_dataset.py
-```
+Resultado final:
 
-```bash
-python scripts/vision_pipeline.py
-```
+    118 passed in 24.29s
 
-```bash
-python scripts/train.py
-```
+## Evidencias
 
-```bash
-python scripts/evaluate_offline.py --workers 4
-```
+Los registros, modelos, reportes, gráficas y videos
+se encuentran organizados dentro de results/.
 
-Inferencia desde una foto de la cámara fija, con el robot en reposo:
+- results/part_a/
+- results/part_b/
+- results/part_c/
+- results/part_d/
+- results/part_e/
+- results/part_f/
+- results/part_g/
+- results/final/
 
-```bash
-python scripts/infer.py --image foto.png --colors red yellow green
-```
+## Conclusiones
 
-Ejecutar en el robot real (en la máquina conectada al brazo; probar antes con `--dry-run`):
+El TP-GMM segmentado con 12 componentes gaussianos
+obtuvo el mejor resultado en cuanto a cubos depositados
+dentro del recipiente.
 
-```bash
-python -m so101_tpgmm.robot.so101_runner --npz outputs/inference/foto.npz --port /dev/ttyACM0
-```
+La reducción a tres componentes afectó considerablemente
+el desempeño del modelo en la simulación física.
 
-Cualquier parámetro de `configs/default.yaml` se puede sobrescribir desde la línea de comandos:
+LPV-DS presentó estabilidad en sus trayectorias, pero
+obtuvo un menor desempeño que TP-GMM K=12.
 
-```bash
-python scripts/inspect_dataset.py --set gripper.open_threshold=26 gripper.close_threshold=23
-```
+SAC residual mantuvo la tasa de éxito individual del
+TP-GMM, sin demostrar una mejora en las condiciones
+evaluadas.
 
----
+## Limitaciones
 
-## Lo que dicen los datos (Fase 0)
+- Los experimentos se realizaron en simulación.
+- No se validó el comportamiento en un robot físico.
+- No se entrenó SAC desde cero.
+- La evaluación multicubo se limitó a 30 cubos por política.
+- Los resultados dependen de la calibración y percepción.
+- Algunos reportes automáticos contienen referencias
+  a experimentos originales que no fueron reproducidos.
 
-Los detalles y todas las cifras están en [`docs/dataset_report.md`](docs/dataset_report.md), que se
-regenera con el script.
+## Créditos
 
-- **Formato:** LeRobot v3.0, 30 fps, 400 episodios de ~20 s (duración fija), una tarea y dos cámaras
-  de 640×480 en AV1 (fija y muñeca). El `action` del líder **no se usa**.
-- **Unidades de `observation.state`: grados.** No se supuso: el modo `DEGREES` de LeRobot deja una
-  huella exacta, porque todos los valores son múltiplos de 360/4095°. Además aparecen valores de
-  −105° y +110,6°, imposibles en el modo −100…100, que recorta. El gripper está en 0…100.
-- **Un cubo por episodio.** 392 de 400 episodios tienen exactamente un ciclo agarre→soltado.
-- **El gripper tiene tres niveles, no dos:** cerrado vacío (0–12), **sujetando el cubo** (~20, las
-  mordazas se detienen sobre el cubo de 4 cm) y abierto (≥ 25). Por eso se usa histéresis y
-  clasificación por meseta. Un umbral único produce ciclos fantasma, por ejemplo cuando el operador
-  cierra a medias en el aire.
+Este laboratorio se desarrolló utilizando el código
+base proporcionado por el catedrático.
 
-![Eventos del gripper](docs/figures/gripper_examples.png)
+La documentación original se conserva en README_ORIGINAL.md.
 
-*Señal del gripper (azul) y altura del TCP por FK (naranja). Verde marca el contacto y rojo el
-soltado; en gris, agarre fallido; en naranja, meseta "sujetando" sin soltado (a la altura de la mesa
-o en el aire).*
+Dataset:
+https://huggingface.co/datasets/SebRivGar/dataset3
 
-- **La FK es consistente:** todos los agarres ocurren a la misma altura (TCP entre −1,9 y +1,0 cm en
-  el 98 % de los casos), lo que valida unidades, signos y el cero del URDF. Los soltados se agrupan
-  en el recipiente.
+LeRobot:
+https://github.com/huggingface/lerobot
 
-![Posiciones de agarre y soltado](docs/figures/grasp_xy_scatter.png)
+Modelo SO-101:
+https://github.com/TheRobotStudio/SO-ARM100
 
-- **Límites articulares:** la pose de reposo deja `shoulder_lift` en −104°, fuera del límite del
-  URDF (±100°). Solo el 36 % de los frames respeta todos los límites del URDF, así que la IK usará
-  la unión de los límites del URDF y el rango observado.
-
-## Simulación en MuJoCo
-
-Tres cubos (rojo, amarillo, verde) en posiciones y orientaciones aleatorias dentro del espacio de trabajo
-demostrado; su pose es conocida (sin cámara). Para cada cubo, en el orden de colores, se ejecuta el mismo
-pipeline que en el robot: articulaciones medidas → política → IK → trayectoria articular a los servos
-simulados → vuelta a casa. Modelo oficial del SO-101 (TheRobotStudio, Apache-2.0), que coincide con nuestra
-FK a menos de 4 µm. Detalle, supuestos y límites en [`docs/mujoco_sim.md`](docs/mujoco_sim.md).
-
-![Las cuatro políticas con la misma disposición de cubos](docs/figures/sim_montage_seed0.gif)
-
-30 episodios × 3 cubos por condición, con las mismas disposiciones para todas las políticas y física de
-contacto pura. **Entregados** = soltados sobre el recipiente o dentro de él al final; si se forma una torre y
-se cae, cuenta igual.
-
-| política | entregados (como se entrenó) | dentro al final, un punto de liberación | dentro al final, casillas | dentro al final, casillas + 8 mm de ruido (agarre asistido) |
-|---|---|---|---|---|
-| TP-GMM segmentado | 96 % | 78 % | **93 %** | **87 %** |
-| TP-GMM monolítico | 89 % | 74 % | 89 % | 82 % |
-| Planificador IK | 87 % | 81 % | 82 % | 70 % |
-| LPV-DS | 61 % | 58 % | 61 % | 68 % |
-| SAC residual sobre TP-GMM | **99 %** | **88 %** | 88 % (ignora las casillas) | 80 % |
-
-- **El TP-GMM segmentado y su SAC residual son los mejores:** entregan el 96 % y el 99 % de los cubos
-  (diferencia no significativa). Sin el residual, el TP-GMM gana en tres de las cuatro condiciones de
-  "dentro al final".
-- **Un solo punto de liberación apila los cubos.** Cada demostración tenía un solo cubo, así que la política
-  suelta los tres en el mismo lugar. Para la tarea no importa (se entregan igual). Si hiciera falta que
-  queden dentro, basta desplazar el marco del recipiente para cada cubo (casillas): es un cambio de
-  parámetro de tarea al ejecutar, sin reentrenar, y sube "dentro al final" de 78 a 93 %.
-- **LPV-DS agarra muchos menos cubos** (62 % frente a 97 %). La pose de reposo deja la pinza a la altura de
-  la mesa, y el campo, que depende solo de la posición, va casi en horizontal hacia el cubo con la pinza aún
-  cerrada y lo empuja. El TP-GMM reproduce el "subir y luego acercarse" del operador. La evaluación offline
-  no podía ver este problema.
-- **El planificador IK** omite el 11–14 % de los cubos porque algún punto de su trayectoria no es alcanzable.
-- **La percepción importa tanto como la política:** con 8 mm de ruido (el error típico de la visión actual)
-  el TP-GMM baja de 97 a 87 % incluso con agarre asistido.
-
-Ejecutarla:
-
-```bash
-pip install -e ".[sim]"
-```
-
-```bash
-scripts/fetch_so101_mujoco.sh
-```
-
-```bash
-MUJOCO_GL=egl python scripts/simulate_mujoco.py --episodes 30 --noise-mm 0 8 --video 1
-```
-
-## Verificar el agarre y replanificar
-
-Un plan se ejecutaba en lazo abierto: si el agarre fallaba, el brazo llevaba la pinza vacía al recipiente y
-seguía. Ahora cada agarre se verifica medio segundo después de cerrar. Con el cubo entre las mordazas, la
-pinza medida queda cerca de 20 aunque el comando sea 2; vacía, llega al comando (dataset3: 19,1 de mediana
-sosteniendo; como mucho 6,6 cerrada en vacío). Opcionalmente lo confirma la cámara de la muñeca. Si falló:
-abre, sube, vuelve a reposo, toma otra foto y planea ese cubo de nuevo (hasta 2 veces). Detalle y evidencia
-en [`docs/grasp_check.md`](docs/grasp_check.md).
-
-![Agarre fallido, retirada y replanificación](docs/figures/sim_grasp_replan.gif)
-
-| error de percepción | lazo abierto: entregados | con verificación: entregados |
-|---|---|---|
-| 0 mm | 98 % | 98 % |
-| 8 mm (el de la visión real) | 78 % | **99 %** |
-| 15 mm | 50 % | **81 %** |
-| 25 mm | 29 % | **49 %** |
-
-MuJoCo, TP-GMM, 90 cubos por fila, mismas disposiciones. En 575 verificaciones ningún agarre fallido se tomó
-como bueno. En la simulación cada foto nueva trae un error independiente; en el robot parte del error de la
-cámara se repite de foto en foto, así que la ganancia real puede ser menor.
-
-```bash
-python scripts/run_pick_place.py --port /dev/ttyACM0 --camera 3 --colors red yellow green
-```
-
-```bash
-MUJOCO_GL=egl python scripts/eval_grasp_replan.py --episodes 30 --noise-mm 0 8 15 25 --workers 4
-```
-
-## Puente SO-101 (`bridge/`)
-
-Paquete independiente para usar un SO-101 (líder, o seguidor sin torque) como dispositivo de teleoperación de otros
-robots. Tiene su propio README ([`bridge/README.md`](bridge/README.md)), sus pruebas (`bridge/pytest.ini`) y no
-depende del resto del repositorio.
-
-| Destino | Qué hace | Archivos |
-|---|---|---|
-| **Stretch 4 (PhyRC 2027)** | IK de cuerpo completo en forma cerrada, clutch, base óptima frente a la persona, inyección en el grabador del reto, TP-GMM por fases y gemelo en MuJoCo | `so101_bridge/stretch*.py`, `phyrc_hook.py`, `base_placement.py`, `mujoco_phyrc.py`, `tpgmm/` |
-| **NERO en MuJoCo** | Mapeo relativo con clutch e IK DLS de 7 articulaciones sobre el MJCF del NERO | `so101_bridge/nero_mujoco.py`, `scripts/nero_mujoco_teleop.py` |
-| **NERO real (CAN)** | El mismo mapeo hacia el brazo real con pyAgxArm, con protecciones y registro; excitación multiseno para identificación | `so101_bridge/nero_real.py`, `scripts/nero_real_teleop.py`, `scripts/nero_log_summary.py` |
-
-El SO-101 se lee en el equipo conectado al brazo (LeRobot) y se transmite por UDP a 100 Hz:
-
-```bash
-python bridge/scripts/so101_stream.py --kind leader --port /dev/ttyACM0 --id my_leader
-```
-
-NERO real, en orden. Primero, sin mover el brazo, comprobar que el modelo y el brazo coinciden en ceros, signos y
-orden de las articulaciones:
-
-```bash
-python bridge/scripts/nero_real_teleop.py --check-fk --channel can0 --firmware V120
-```
-
-Teleoperación (el clutch arranca abierto: `n` + Enter para engancharlo, `e` paro electrónico, `q` salir):
-
-```bash
-python bridge/scripts/nero_real_teleop.py --channel can0 --firmware V120 --model ~/nero/scene.xml --ee-site tcp --log demo.npz
-```
-
-Identificación para AIRC (multiseno en una articulación, sin líder) y resumen del registro (envolvente de tiempos y
-modelo ARX con retardo por articulación):
-
-```bash
-python bridge/scripts/nero_real_teleop.py --channel can0 --firmware V120 --excite 2 --amp-deg 3 --band-hz 0.1 2 --duration 30 --log nero_j2.npz
-```
-
-```bash
-python bridge/scripts/nero_log_summary.py nero_j2.npz
-```
-
-Protecciones del NERO real:
-- **Arranque:** sin salto; la postura medida es la primera orden y la de reposo del espacio nulo de la IK.
-- **Velocidad:** límite por articulación de la orden (60°/s por defecto).
-- **Límites articulares:** intersección de los del modelo y los del SDK.
-- **Seguimiento:** si el brazo se atrasa más de 20° respecto a la orden, esta deja de avanzar; a los 0.5 s se abre el clutch.
-- **Líder perdido:** si no llegan muestras del líder, el brazo se queda donde está.
-- **Al salir:** no se deshabilita el brazo, porque si está levantado caería.
-
-`move_js` (sin suavizado) solo con `--allow-js`. Sin robot, el mismo lazo corre con un brazo simulado:
-`--dry-run`. **Todavía no se ha probado en el NERO real.**
-
-Pruebas del puente:
-
-```bash
-cd bridge && python -m pytest -q
-```
-
-## SAC: desde cero y residual sobre el TP-GMM
-
-Mismo entorno en MuJoCo y en el robot real (`so101_tpgmm/rl/`):
-- **Observación:** articulaciones, TCP por FK, cubo según una foto de la cámara al inicio, punto de
-  liberación y tiempo.
-- **Acción:** objetivo cartesiano → IK → comandos a 30 Hz.
-
-Hay dos variantes:
-- **desde cero:** SAC mueve el objetivo y el gripper;
-- **residual:** SAC suma correcciones de posición y orientación (≤ 1 cm, ≤ 8°) al plan del TP-GMM. Con
-  acción cero se ejecuta el TP-GMM.
-
-Detalle en [`docs/sac_report.md`](docs/sac_report.md).
-
-![TP-GMM, SAC residual, SAC desde cero y planificador IK](docs/figures/sim_montage_sac_seed3.gif)
-
-| un cubo, 200 episodios | TP-GMM solo | SAC residual | SAC desde cero |
-|---|---|---|---|
-| distribución de entrenamiento | 95,5 % | 96,5 % | 0 % |
-| percepción con 8 mm de error | 78,5 % | 81,5 % | 0 % |
-
-- **El residual iguala al TP-GMM**, sin diferencia significativa (p = 0,5 y 0,21). Con tres cubos entrega el
-  99 % frente al 96 %, y deja dentro del recipiente el 88 % frente al 78 % (p = 0,08); con agarre asistido la
-  diferencia se invierte.
-  - Los primeros intentos empeoraban al TP-GMM (93 → 33 %). Corregirle el gripper era un precipicio: +9
-    unidades al sostener dejan la pinza más ancha que el cubo. Ahora el gripper sigue al TP-GMM.
-  - El residual no puede corregir errores de percepción porque ve la misma foto que el TP-GMM. Para mejorar
-    necesita información nueva: el cubo re-detectado durante la aproximación o una cámara en la muñeca.
-- **SAC desde cero** (780 000 pasos, unas 22 h de tiempo de robot) aprende a alcanzar el cubo y a veces a
-  levantarlo, pero todavía no lo deposita.
-  Pick-and-place desde cero necesita del orden de 10⁶ pasos (unas 28 h de tiempo de robot). Por eso, en el
-  robot real, lo viable es el residual o ajustar una política entrenada en simulación.
-- **Robot real:** `scripts/run_sac_real.py` despliega la política (`--episodes N`) o la sigue entrenando
-  (`--finetune N`). Incluye límites de seguridad, abortar si el brazo no sigue el comando y éxito confirmado
-  por el operador.
-
-```bash
-pip install -e ".[rl]"
-```
-
-```bash
-python scripts/train_sac.py --mode residual --steps 300000 --n-envs 2 --gradient-steps 2
-```
-
-```bash
-python scripts/train_sac.py --mode scratch --steps 2000000 --n-envs 2 --learning-starts 20000
-```
-
-```bash
-python scripts/run_sac_real.py --model outputs/models/sac/residual_s0/best_model.zip --mode residual --episodes 10 --port /dev/ttyACM0
-```
-
-## TP-GMM vs LPV-DS: ¿vale la pena?
-
-Leave-one-out sobre los 366 ciclos utilizables (mediana; detalle y pruebas pareadas en
-[`docs/evaluation_report.md`](docs/evaluation_report.md)):
-
-| modelo | desviación de trayectoria [mm] | error de agarre [mm] | error de liberación [mm] | ciclos 100 % factibles por IK |
-|---|---|---|---|---|
-| TP-GMM segmentado | **21.1** | **10.7** | 21.0 | 100 % |
-| TP-GMM monolítico | 25.1 | 12.8 | 21.4 | 100 % |
-| Planificador IK | 27.8 | 11.8 | 20.9 | 93 % |
-| LPV-DS | 25.7 | 11.8 | 21.1 | 97 % |
-
-Campos aprendidos por LPV-DS, una primitiva por fila: marco del cubo (arriba) y del recipiente (abajo).
-Las líneas de flujo muestran la dirección y la rapidez del campo; las elipses grises son los conjuntos de nivel
-de la función de Lyapunov, que decrece a lo largo de todo el campo:
-
-![LPV-DS: campo y Lyapunov](docs/figures/lpvds_field.png)
-
-Las 8 Gaussianas de cada primitiva (izquierda) reparten el espacio y cada una activa un sistema lineal estable
-A_k(x − x*); el campo es su mezcla ponderada por γ_k(x). Al centro y a la derecha, el DS integrado en 3-D
-desde el inicio de 25 demostraciones (azul) frente a esas demostraciones (gris): todas convergen, y se ve el
-desborde más allá del cubo en algunas aproximaciones.
-
-![LPV-DS: Gaussianas y rollouts](docs/figures/lpvds_gaussians_rollouts.png)
-
-- **Precisión:** el LPV-DS no mejora. Llega al cubo casi igual de bien (11,8 vs 10,7 mm; el piso lo
-  ponen la visión y el operador), pero sigue peor el camino demostrado: asigna una sola velocidad a cada
-  posición y las demostraciones cruzan las mismas regiones a ritmos distintos.
-- **Robustez** ([`docs/perturbation_report.md`](docs/perturbation_report.md), simulación cinemática del
-  TCP): el seguimiento indexado en el tiempo con realimentación resiste empujones, desplazamientos del
-  cubo y un robot más lento; falla solo ante una pausa larga cerca del agarre (el gripper cierra a 35 mm
-  del cubo). El LPV-DS es inmune a eso, pero **la detención de fase** (el reloj de la referencia espera
-  al robot) le da la misma inmunidad al TP-GMM sin cambiar el modelo.
-- **Advertencia de forma:** en ~18 % de las aproximaciones nominales el LPV-DS pasa por encima del cubo
-  y baja por el lado opuesto (demostraciones: 11 %, con desbordes mucho menores).
-- **Simulación física** ([`docs/mujoco_sim.md`](docs/mujoco_sim.md)): el LPV-DS agarra el 61 % de los cubos
-  frente al 97 % del TP-GMM, porque desde la pose de reposo (pinza a la altura de la mesa) su campo barre la
-  mesa hacia el cubo en lugar de subir primero.
-- **TP-LPV-DS:** no implementado. El recipiente nunca se mueve en el dataset, así que el marco del
-  recipiente no aporta nada que aprender; solo tendría sentido con demostraciones nuevas moviéndolo.
-- **Recomendación:** mantener el TP-GMM segmentado como política principal y ejecutarlo con detención
-  de fase en el robot (hoy solo está en `scripts/perturbation_benchmark.py`; falta llevarla a
-  `robot/so101_runner.py`, que reproduce un plan abierto). El LPV-DS queda como alternativa cuando se necesite convergencia garantizada
-  desde estados lejos de las demostraciones.
-
-## Geometría cámara ↔ robot
-
-Se resolvió en dos pasos.
-
-**1. Solo con el dataset.** Se emparejó el cubo detectado en el primer frame con la posición de
-la FK en el agarre ([reporte §6](docs/dataset_report.md)). La relación píxel→mesa sale con ~8 mm de
-error mediano. Como hallazgo, el centro del cubo agarrado **no** coincide con `gripper_frame_link`:
-hay un desplazamiento en el marco de la herramienta, porque el SO-101 tiene una sola mordaza móvil.
-La posición e inclinación de la cámara quedaron mal determinadas.
-
-**2. Con la cuadrícula de cinta** (carriles de 10 × 40 cm por dentro, medidos en el montaje real;
-[`docs/camera_calibration.md`](docs/camera_calibration.md)). Se ajustó la homografía a unos 2700
-puntos de borde interior con precisión subpíxel. Se usan bordes y no esquinas porque el robot y el
-recipiente tapan partes de la cuadrícula.
-
-![Calibración con la cuadrícula](docs/figures/grid_calibration.png)
-
-| Magnitud | Valor | Cómo se obtiene |
-|---|---|---|
-| Error de la homografía sobre la cinta | 0,9 mm (mediana) | ajuste a los bordes |
-| Ancho de la cinta | 15,6 mm | estimado |
-| Focal | 496 px (HFOV 66°) | homografía + altura medida de 55 cm |
-| Inclinación del eje óptico | 9,4° | *keystone* de la cuadrícula |
-| Lente sobre la mesa, marco base (x, y) | (35,6; 1,3) cm, a ~32 cm del eje pan | supone el punto principal en el centro (±2 cm por cada 20 px) |
-| Origen de `base_link` en la cuadrícula | 1,8 cm más allá de la cinta del lado del robot, 2,1 cm del eje central | registro cubos ↔ FK |
-| Escala FK vs cinta | 0,953 | ⚠ la FK sale un 4,7 % más corta que la cinta; pendiente de verificar en el robot |
-
-**Mediciones pendientes en el robot real** (cualquiera de ellas mejora la calibración):
-
-1. Distancia horizontal del eje de `shoulder_pan` al punto de la mesa bajo la lente.
-2. Posición de la base respecto de la cinta, para confirmar los 1,8 cm y −2,1 cm de arriba.
-3. Desplazamiento real del TCP entre dos poses separadas ~30 cm, para resolver la discrepancia de
-   escala del 4,7 %.
-4. Opcional: calibración de intrínsecos con un tablero de ajedrez, para obtener el punto principal
-   y la distorsión.
-
----
-
-## Estructura
-
-```
-configs/default.yaml          umbrales, rutas y medidas de la escena (YAML)
-so101_tpgmm/
-  config.py                   carga de YAML y overrides --set
-  data/
-    lerobot_dataset.py        lector LeRobot v3.0 (parquet + MP4) sin depender de lerobot
-    video.py                  decodificación AV1 con verificación de timestamp
-    units.py                  inferencia de unidades y conversión explícita a radianes
-  kinematics/
-    urdf.py, fk.py            parser de URDF y FK vectorizada (so101_new_calib.urdf incluido)
-    ik.py                     IK numérica: posición + yaw de muñeca, límites, pitch suave
-  segmentation/
-    gripper.py                eventos del gripper: histéresis, 3 niveles, duración mínima
-    primitives.py             ciclos y primitivas, filtros físicos, puntos clave
-  vision/
-    camera_pose.py            homografía con offset del cubo, descomposición, chequeo de espejo
-    grid_calibration.py       bordes subpíxel de la cinta y ajuste punto-a-recta
-    detection.py              detección de cubos por color (HSV), minAreaRect, yaw plegado a ±45°
-    geometry.py               píxel → base (homografía, yaw por la homografía, distorsión opcional)
-    calibration.py            homografía con RANSAC desde el propio dataset
-    scene.py                  frame de referencia, validación de escena, asociación ciclo↔cubo
-    draw.py                   dibujos de depuración y vista del plan sobre la foto (trayectorias, agarres, TCP por FK)
-    register.py               registro de la vista con la cuadrícula de cinta: corrige la homografía si la cámara se movió
-    camera.py                 cámaras OpenCV: fija (modo de grabación + corrección de vista) y de muñeca
-  tpgmm/
-    gmm.py                    densidades, producto de Gaussianas, GMR
-    tpgmm.py                  TP-GMM: EM, inicialización k-means en el tiempo, BIC, reproducción
-    demos.py                  demostraciones, marcos cubo/caja, simetría de 90° del cubo
-    policy.py                 política segmentada / monolítica, continuidad entre primitivas
-    cube_symmetry.py          elección entre las 4 orientaciones equivalentes del cubo
-    ds.py                     sistema dinámico GMR-DS (campo vectorial) a partir de las demostraciones
-  planner/ik_planner.py       planificador geométrico por waypoints (línea base)
-  lpvds/
-    lpvds.py                  LPV-DS estable por construcción (Lyapunov cuadrático), DS escalares
-    policy.py                 política LPV-DS por primitiva en el marco del objetivo, gripper por estado
-  evaluation/metrics.py       métricas: RMSE, error de agarre/soltado, factibilidad IK
-  inference.py                imagen → cubos → trayectorias → articulaciones (orden de colores)
-  policies.py                 carga cualquier política entrenada por nombre
-  sim/
-    scene.py                  escena MuJoCo: SO-101 oficial, dedos por cajas, mesa inclinada (FK), recipiente, cubos
-    runner.py                 servos de posición a 30 Hz, mapeo del gripper, agarre por contacto o asistido
-    episode.py                episodio: cubos aleatorios, posición en la convención de la política, ejecución
-  rl/
-    task.py                   observación/acción comunes (simulación y robot): objetivo cartesiano, IK, límites
-    sim_env.py                entorno Gymnasium en MuJoCo: recompensa por etapas, aleatorización de dominio
-    real_env.py               el mismo entorno en el SO-101 real (cámara, seguridad, éxito del operador)
-    agent.py                  política SAC en lazo cerrado dentro de la simulación de tres cubos
-  grasp.py                    verificación del agarre: pinza medida vs comandada, cámara de la muñeca
-  robot/so101_runner.py       stub para ejecutar en SO101Follower (LeRobot), con modo dry-run
-  robot/pick_place.py         ejecución en lazo cerrado: foto → plan → verificar → terminar o replanificar
-scripts/
-  inspect_dataset.py          Fase 0: reporte, figuras y CSV por episodio
-  calibrate_camera_grid.py    calibración métrica con la cuadrícula
-  check_kinematics.py         Fase 1: ida y vuelta FK→IK, trayectorias grabadas, mapa de alcance
-  segment_dataset.py          Fase 2: tabla de ciclos/primitivas, reporte y figuras
-  vision_pipeline.py          Fase 3: detección, calibración, marcos del cubo por ciclo, reporte
-  debug_detections.py         imágenes con las detecciones dibujadas (episodios o cualquier imagen)
-  train.py                    Fase 4: entrena TP-GMM segmentado, monolítico y el planificador por IK
-  evaluate_offline.py         Fase 5: validación leave-one-out por ciclo y figuras
-  infer.py                    Fase 5: imagen (o episodio) → .npz/.csv con la trayectoria articular
-  capture_top.py              foto de la cámara fija a 640×480 y aviso si la vista difiere de la calibración
-  plot_ds_field.py            campo vectorial y divergencia del DS aprendido (diagnóstico)
-  train_lpvds.py              entrena LPV-DS y genera su reporte (campo y conjuntos de nivel de Lyapunov)
-  plot_lpvds.py               figura de Gaussianas de LPV-DS y rollouts vs demostraciones
-  perturbation_benchmark.py   robustez: control indexado en el tiempo vs LPV-DS ante perturbaciones
-  fetch_so101_mujoco.sh       descarga el modelo MuJoCo oficial del SO-101 (TheRobotStudio, Apache-2.0)
-  simulate_mujoco.py          simulación MuJoCo: 3 cubos aleatorios, todas las políticas, videos y reporte
-  train_sac.py                entrena SAC (desde cero o residual sobre el TP-GMM)
-  eval_sac.py                 evaluación de SAC vs TP-GMM y reporte; plot_sac.py: curvas de aprendizaje
-  run_sac_real.py             SAC en el robot real: despliegue y ajuste fino
-  run_pick_place.py           robot real: un cubo a la vez, verificación del agarre y replanificación
-  teleop_identification.py    planta comando → posición medida desde la teleoperación: retardo, ARX, politopo, LMI
-  eval_grasp_replan.py        MuJoCo: lazo abierto vs verificación + replanificación bajo error de percepción
-  act/train_act_spark.sh      entrena ACT (LeRobot) en la Spark: preset constante (A) o warm-up + coseno (B)
-  act/eval_act_offline.py     evaluación offline de ACT en los 40 episodios reservados
-  act/lerobot_train_wandb.py  lerobot-train con registro en Weights & Biases (LeRobot 0.7 solo usa Trackio)
-  act/compare_act_offline.py  comparación pareada de dos evaluaciones offline de ACT (Wilcoxon)
-  act/gpu_bench.py            prueba rápida de rendimiento de la GPU (matmul y ResNet-18 a la entrada de ACT)
-  act/report_to_pdf.js        docs/act_report.html → PDF (Playwright)
-docs/
-  dataset_report.md           reporte del dataset (generado)
-  camera_calibration.md       calibración de la cámara (generado)
-  kinematics_report.md        verificación de FK/IK y espacio alcanzable (generado)
-  kinematics_paper_review.md  revisión de la cinemática de Rivas (2026) contra el URDF
-  segmentation_report.md      segmentación en primitivas (generado)
-  segmentation_cycles.csv     un registro por ciclo: índices, banderas y puntos clave
-  vision_report.md            visión y calibración píxel→base (generado)
-  cube_frames.csv             marco del cubo por ciclo (visión y FK), color y banderas
-  tpgmm_report.md             entrenamiento, selección por BIC, componentes (generado)
-  evaluation_report.md        comparación leave-one-out de los cuatro modelos (generado)
-  mujoco_sim.md               simulación MuJoCo de las políticas (generado)
-  robot_tpgmm.md              pasos para ejecutar el TP-GMM en el SO-101 real
-  sac_report.md               SAC desde cero y residual (generado)
-  ds_field.md                 campo vectorial / divergencia del GMR-DS (generado)
-  lpvds_report.md             modelo LPV-DS (generado)
-  perturbation_report.md      prueba de perturbaciones (generado)
-  silent_failures.md          catálogo de fallas silenciosas y sus guardas
-  episodes_summary.csv        ciclos, instantes y posiciones por episodio
-tests/                        pytest (118 tests)
-bridge/                       puente de teleoperación con el SO-101 (paquete independiente, ver su README)
-  so101_bridge/               Stretch 4 (PhyRC 2027), NERO en MuJoCo y NERO real (nero_real.py)
-  scripts/                    so101_stream.py, phyrc_*.py, nero_mujoco_teleop.py, nero_real_teleop.py, nero_log_summary.py
-  tpgmm/                      TP-GMM por fases para el Stretch 4
-  tests/                      pytest (33 tests: 7 se omiten sin el repositorio del reto, h5py u OpenGL)
-```
-
-## Decisiones de diseño
-
-| Decisión | Justificación |
-|---|---|
-| No importar `lerobot` en el pipeline offline | El formato v3.0 (parquet + MP4) se lee directamente, así que entrenamiento y evaluación corren sin torch. `lerobot` solo hace falta en el runner del robot. |
-| Unidades inferidas, nunca supuestas | Confundir grados con −100…100 no produce errores, solo poses plausibles pero falsas. `infer_joint_units` verifica la cuantización y el rango; la FK solo acepta radianes y la conversión es explícita (`fk_from_dataset`). |
-| Frames verificados por timestamp | v3.0 empaqueta muchos episodios por MP4. `VideoReader` lanza un error si el frame decodificado se aleja más de 0,4 frame del tiempo pedido. |
-| Gripper con histéresis y 3 niveles | La meseta "sujetando" (~20) y las aperturas pequeñas (25–28) rondan cualquier umbral único. Además se exige una duración mínima y, en la Fase 2, un filtro de altura: sin apilamiento, todo agarre real ocurre a la altura de la mesa. |
-| Centro del cubo = TCP + offset | `gripper_frame_link` no es el centro del cubo agarrado. Modelarlo baja el error de calibración de 10,6 a 8,4 mm (homografía) y de 15,1 a 9,9 mm (registro con la cuadrícula). |
-| Calibración por bordes, no por esquinas | El robot y el recipiente ocultan esquinas. Miles de puntos de borde con restricciones punto-a-recta son robustos a esas oclusiones y dan precisión submilimétrica sobre la mesa. |
-| Incertidumbre reportada explícitamente | La posición y la inclinación de una cámara casi cenital están acopladas. Se reportan intervalos por bootstrap y la sensibilidad al punto principal en lugar de un solo número. |
-
-Las fallas silenciosas identificadas y sus guardas (tests o asserts) están en
-[`docs/silent_failures.md`](docs/silent_failures.md).
-
-## Referencias
-
-- Calinon, S. (2016). *A tutorial on task-parameterized movement learning and retrieval.*
-  Intelligent Service Robotics, 9(1).
-- LeRobot: <https://github.com/huggingface/lerobot>
-- URDF del SO-101: [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100)
-  (`Simulation/SO101/so101_new_calib.urdf`)

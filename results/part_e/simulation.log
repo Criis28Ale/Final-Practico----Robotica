@@ -1,0 +1,9 @@
+  10/20 episodes, 26 s
+  20/20 episodes, 62 s
+                            delivered  cubes in box  cubes lifted  skipped (IK)  episodes all 3 in box  cycle time [s]  n episodes
+slots grasp_mode policy                                                                                                           
+False contact    segmented      0.933         0.800         0.933         0.000                    0.4           6.760          10
+                 lpv_ds         0.667         0.633         0.667         0.033                    0.1           7.426          10
+montage /home/cris/proyectos/SO101-ARM-TP-GMM/docs/figures/sim_montage_seed0.gif: TP-GMM segmented: 3/3 delivered; LPV-DS: 2/3 delivered
+video /home/cris/proyectos/SO101-ARM-TP-GMM/outputs/sim/videos/sim_segmented_contact_seed0.mp4 (396 frames) — red: in box, yellow: in box, green: lifted
+video /home/cris/proyectos/SO101-ARM-TP-GMM/outputs/sim/videos/sim_lpv_ds_contact_seed0.mp4 (413 frames) — red: missed, yellow: in box, green: in box

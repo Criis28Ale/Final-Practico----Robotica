@@ -1,0 +1,16 @@
+.....................sss.................................s.........sssss [ 61%]
+sssss.......................................s.                           [100%]
+=========================== short test summary info ============================
+SKIPPED [3] tests/test_grasp_check.py:91: trained TP-GMM not available (run scripts/train.py)
+SKIPPED [1] tests/test_phase5.py:92: run scripts/vision_pipeline.py and scripts/train.py first
+SKIPPED [1] tests/test_rl.py:47: trained TP-GMM not available (run scripts/train.py)
+SKIPPED [1] tests/test_rl.py:58: trained TP-GMM not available (run scripts/train.py)
+SKIPPED [1] tests/test_rl.py:79: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:26: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:41: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:63: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:72: run scripts/fetch_so101_mujoco.sh
+SKIPPED [2] tests/test_sim.py:86: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_sim.py:116: run scripts/fetch_so101_mujoco.sh
+SKIPPED [1] tests/test_vision.py:161: run scripts/segment_dataset.py first
+103 passed, 15 skipped in 11.73s

@@ -47,16 +47,6 @@ Correspondences: detected cube centre (reference frame) ↔ cube centre at conta
 
 ![](figures/vision_calibration.png)
 
-### Independent checks with the taped-grid camera calibration (`camera_calibration.md`)
-
-| check | median |
-|---|---|
-| grid camera, ray ∩ cube-top plane vs this homography | 11.4 mm |
-| grid camera, ray ∩ cube-top plane vs FK | 13.9 mm |
-| grid camera, ray ∩ **table** plane vs FK (wrong plane) | 16.6 mm (p90 32.9 mm) |
-
-The wrong plane is a silent failure: the mapping still looks smooth and plausible, but every cube is pulled towards the camera nadir by ~h/H. The dataset homography is fitted on the detections themselves, so its plane is consistent by construction. The residual difference between the grid camera and FK includes the 4.7 % FK-vs-tape scale discrepancy (`camera_calibration.md`).
-
 ## Yaw
 
 The cube yaw is the `minAreaRect` angle pushed through the homography (two points on the edge direction), then folded to [−45°, 45°). Check: the jaw-closing axis at contact should be aligned with a cube face, i.e. gripper yaw − cube yaw ≈ 0 modulo 90°.
